@@ -176,10 +176,14 @@
                     </button>
                 </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-6">
                 <div class="col-span-1 md:col-span-2">
                     <label class="block text-sm font-medium text-slate-500 mb-1">活動名稱</label>
                     <input type="text" id="eventName" value="新活動流程表" class="guest-readonly w-full border border-slate-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-sm font-medium text-slate-500 mb-1">活動地點</label>
+                    <input type="text" id="eventLocation" placeholder="輸入活動場地或地址" class="guest-readonly w-full border border-slate-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-500 mb-1">活動日期</label>
@@ -863,6 +867,7 @@
         function resetToBlankRundown() {
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('eventName').value = '新活動流程表';
+            document.getElementById('eventLocation').value = '';
             document.getElementById('eventDate').value = today;
             document.getElementById('startTime').value = '09:00';
 
@@ -955,6 +960,7 @@
         function collectCurrentPayload() {
             return {
                 eventName: (document.getElementById('eventName')?.value || '').trim() || '未命名活動',
+                eventLocation: (document.getElementById('eventLocation')?.value || '').trim(),
                 eventDate: document.getElementById('eventDate')?.value || '',
                 startTime: document.getElementById('startTime')?.value || '09:00',
                 rundownData: rundownData,
@@ -1099,6 +1105,7 @@
                         <p class="text-xs text-slate-500 mt-1">
                             <i class="fa-regular fa-calendar mr-1"></i>活動日期：${escapeHtml(rec.eventDate || '未設定')}
                         </p>
+                        ${rec.eventLocation ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-1"><i class="fa-solid fa-location-dot mr-1"></i>地點：${escapeHtml(rec.eventLocation)}</p>` : ''}
                         <p class="text-xs text-slate-400 mt-0.5">
                             <i class="fa-solid fa-list-check mr-1"></i>共 ${(rec.rundownData || []).length} 個流程環節
                         </p>
@@ -1115,6 +1122,7 @@
             if (!rec) return;
 
             document.getElementById('eventName').value = rec.eventName || '';
+            document.getElementById('eventLocation').value = rec.eventLocation || '';
             document.getElementById('eventDate').value = rec.eventDate || '';
             document.getElementById('startTime').value = rec.startTime || '09:00';
 
@@ -1187,6 +1195,7 @@
 
         function exportCSV() {
             const eventName = (document.getElementById('eventName')?.value || 'Rundown').trim();
+            const eventLocation = (document.getElementById('eventLocation')?.value || '').trim();
             const eventDate = document.getElementById('eventDate')?.value || '';
             const startTime = document.getElementById('startTime')?.value || '09:00';
             const timedItems = calculateRowTimes();
@@ -1194,7 +1203,7 @@
             const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
             let csvLines = [];
-            csvLines.push([escapeCsv('活動名稱'), escapeCsv(eventName), escapeCsv('活動日期'), escapeCsv(eventDate), escapeCsv('開始時間'), escapeCsv(startTime)].join(','));
+            csvLines.push([escapeCsv('活動名稱'), escapeCsv(eventName), escapeCsv('活動地點'), escapeCsv(eventLocation), escapeCsv('活動日期'), escapeCsv(eventDate), escapeCsv('開始時間'), escapeCsv(startTime)].join(','));
             csvLines.push('');
             csvLines.push(['開始時間', '結束時間', '時長(分)', '環節內容', '負責人', '人聲咪', '歌手咪', '頭咪', '多媒體', '備註'].map(escapeCsv).join(','));
 
