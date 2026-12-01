@@ -147,6 +147,9 @@
                 <button onclick="openPrintModal()" class="bg-indigo-500 hover:bg-indigo-400 px-3.5 py-2 rounded shadow transition text-sm font-medium whitespace-nowrap">
                     <i class="fa-solid fa-print mr-1.5"></i>列印 / PDF
                 </button>
+                <button onclick="openNewRundownModal()" class="admin-only bg-amber-500 hover:bg-amber-400 px-3.5 py-2 rounded shadow transition text-sm font-medium whitespace-nowrap">
+                    <i class="fa-solid fa-file-circle-plus mr-1.5"></i>建立新 Rundown
+                </button>
                 <button onclick="saveToCloud()" class="admin-only bg-teal-500 hover:bg-teal-400 px-3.5 py-2 rounded shadow transition text-sm font-medium whitespace-nowrap">
                     <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i>儲存至雲端
                 </button>
@@ -164,14 +167,19 @@
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6 border border-slate-100">
             <div class="flex justify-between items-center mb-4 border-b pb-2">
                 <h2 class="text-lg font-bold text-indigo-700"><i class="fa-regular fa-calendar-check mr-2"></i>活動基本資訊</h2>
-                <button onclick="openDeleteRundownModal()" class="admin-only text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded border border-rose-200 transition no-print">
-                    <i class="fa-solid fa-trash-can mr-1"></i>刪除此 Rundown
-                </button>
+                <div class="admin-only flex items-center gap-2 no-print">
+                    <button onclick="openNewRundownModal()" class="text-xs text-amber-700 hover:text-amber-800 hover:bg-amber-50 px-2.5 py-1 rounded border border-amber-300 transition">
+                        <i class="fa-solid fa-file-circle-plus mr-1"></i>建立新 Rundown
+                    </button>
+                    <button onclick="openDeleteRundownModal()" class="text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded border border-rose-200 transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>刪除此 Rundown
+                    </button>
+                </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div class="col-span-1 md:col-span-2">
                     <label class="block text-sm font-medium text-slate-500 mb-1">活動名稱</label>
-                    <input type="text" id="eventName" value="2027 年度大會流程表" class="guest-readonly w-full border border-slate-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                    <input type="text" id="eventName" value="新活動流程表" class="guest-readonly w-full border border-slate-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-500 mb-1">活動日期</label>
@@ -266,6 +274,32 @@
         </div>
         
     </main>
+
+    <!-- 建立新 Rundown 確認 Modal -->
+    <div id="newRundownModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity no-print">
+        <div class="bg-white rounded-xl shadow-2xl w-11/12 max-w-md flex flex-col overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-amber-50">
+                <h3 class="text-xl font-bold text-amber-800"><i class="fa-solid fa-file-circle-plus mr-2 text-amber-600"></i>建立新 Rundown</h3>
+                <button onclick="closeNewRundownModal()" class="text-slate-400 hover:text-amber-700 transition-colors">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+            <div class="p-6 flex flex-col gap-4">
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    確定要建立全新的空白活動流程表嗎？<br>
+                    <span class="text-xs text-slate-500">（這將會清空目前畫面上的編輯內容，但不會刪除已儲存至雲端的舊紀錄。）</span>
+                </p>
+                <div class="flex gap-3 mt-1">
+                    <button onclick="closeNewRundownModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 px-4 rounded-lg transition-colors border border-slate-300">
+                        取消
+                    </button>
+                    <button onclick="confirmCreateNewRundown()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-4 rounded-lg transition-colors shadow-sm">
+                        確定建立新表
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 刪除目前 Rundown 確認 Modal -->
     <div id="deleteRundownModal" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity no-print">
@@ -370,141 +404,753 @@
         // ---------------------------------------------------
         
         let isAdmin = false;
-        const ADMIN_PW = "1964"; // ★ 在這裡把 "8888" 改成你想要的密碼，記得保留前後的雙引號
+        const ADMIN_PW = "musicteam"; // ★ 在這裡把 "8888" 改成你想要的密碼，記得保留前後的雙引號
 
         let rundownData = [
-            { id: generateId(), duration: 30, activity: '嘉賓入場及報到', pic: '接待組', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '迎賓音樂 (BGM)', remarks: '準備簽到表' },
-            { id: generateId(), duration: 10, activity: '主持人開場', pic: 'MC', vocalMic: '2', singerMic: '', headsetMic: '', multimedia: '開場 PPT P.1', remarks: '介紹今日活動目的及來賓' },
-            { id: generateId(), duration: 20, activity: '長官致詞', pic: '總經理', vocalMic: '1', singerMic: '', headsetMic: '', multimedia: '大會 Logo 靜態圖', remarks: '準備講台' },
-            { id: generateId(), duration: 15, activity: '中場休息 (Coffee Break)', pic: '場務組', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '休息時間倒數影片', remarks: '引導至茶水區' }
+            { id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }
         ];
 
         let crewData = [
-            { id: generateId(), role: '大會總監', name: '', contact: '' },
-            { id: generateId(), role: '舞台總監', name: '', contact: '' },
-            { id: generateId(), role: '音響控制', name: '', contact: '' }
+            { id: generateId(), role: '', name: '', contact: '' }
         ];
 
         let bandData = [
-            { id: generateId(), ch: '1', input: 'Vocal 1', mic: '無線麥克風', musician: '主唱', remarks: 'Center' },
-            { id: generateId(), ch: '2', input: 'A.Guitar', mic: 'DI Box', musician: '吉他手', remarks: 'Stage Right' }
+            { id: generateId(), ch: '1', input: '', mic: '', musician: '', remarks: '' }
         ];
 
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby_HosbSbX33DwzNCu-vr7pkvnhLv_JN1WHX518fSlvT1EpmcBS-CnmkoXzgPiHWl3S1Q/exec";
 
         // ---------------------------------------------------
-        // 2. 工具函數 (Utility Functions)
+        // 2. 工具函式與初始化 (Utilities & Init)
         // ---------------------------------------------------
-        
-        function generateId() { return Math.random().toString(36).substr(2, 9); }
-        
+
+        function generateId() {
+            return 'id_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            let bgClass = 'bg-slate-800 text-white';
+            let icon = 'fa-circle-info';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-600 text-white';
+                icon = 'fa-circle-check';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-600 text-white';
+                icon = 'fa-circle-exclamation';
+            } else if (type === 'warning') {
+                bgClass = 'bg-amber-500 text-white';
+                icon = 'fa-triangle-exclamation';
+            }
+
+            toast.className = `${bgClass} px-4 py-3 rounded-lg shadow-lg flex items-center gap-2.5 text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function autoResize(el) {
+            if (!el) return;
             el.style.height = '1px';
             el.style.height = (el.scrollHeight + 4) + 'px';
         }
 
-        function addMinutesToTime(timeStr, minutesToAdd) {
-            if (!timeStr) return "00:00";
-            let [hours, minutes] = timeStr.split(':').map(Number);
-            let date = new Date();
-            date.setHours(hours, minutes, 0, 0);
-            date.setMinutes(date.getMinutes() + parseInt(minutesToAdd || 0));
-            return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        function resizeAllTextareas() {
+            document.querySelectorAll('.table-textarea').forEach(el => autoResize(el));
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            let bgColor = type === 'success' ? 'bg-emerald-500' : type === 'error' ? 'bg-rose-500' : type === 'warning' ? 'bg-amber-500' : 'bg-blue-600';
-            let icon = type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-xmark' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-info';
-            
-            toast.className = `${bgColor} text-white px-6 py-3 rounded-lg shadow-xl flex items-center gap-3 transform transition-all duration-300 translate-y-10 opacity-0`;
-            toast.innerHTML = `<i class="fa-solid ${icon} text-lg"></i> <span class="font-medium">${message}</span>`;
-            
-            container.appendChild(toast);
-            setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 10);
-            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
+        function toggleSection(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            if (!content) return;
+
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                if (icon) icon.style.transform = 'rotate(0deg)';
+                setTimeout(resizeAllTextareas, 20);
+            } else {
+                content.classList.add('hidden');
+                if (icon) icon.style.transform = 'rotate(-90deg)';
+            }
         }
 
         // ---------------------------------------------------
-        // 3. 核心邏輯 (Core Logic)
+        // 3. 版面切換 (Mobile / Tablet / Desktop)
         // ---------------------------------------------------
 
-        function openDeleteRundownModal() {
-            if (!isAdmin) return showToast('無權限刪除，請先登入管理員', 'error');
-            const eventName = document.getElementById('eventName').value.trim() || '未命名活動';
-            document.getElementById('deleteTargetEventName').textContent = eventName;
-            document.getElementById('deleteRundownModal').classList.remove('hidden');
+        function switchLayout(mode) {
+            const container = document.getElementById('mainContainer');
+            const btns = {
+                mobile: document.getElementById('btn-layout-mobile'),
+                tablet: document.getElementById('btn-layout-tablet'),
+                desktop: document.getElementById('btn-layout-desktop')
+            };
+
+            container.classList.remove('layout-mobile', 'layout-tablet', 'max-w-[430px]', 'max-w-[820px]', 'max-w-7xl', 'border-x-4', 'border-slate-300', 'rounded-3xl', 'my-4', 'bg-slate-50', 'shadow-2xl');
+
+            Object.values(btns).forEach(btn => {
+                if (btn) {
+                    btn.classList.remove('bg-white', 'text-indigo-700', 'shadow');
+                    btn.classList.add('text-indigo-100', 'hover:text-white', 'hover:bg-indigo-600');
+                }
+            });
+
+            const activeBtn = btns[mode];
+            if (activeBtn) {
+                activeBtn.classList.remove('text-indigo-100', 'hover:text-white', 'hover:bg-indigo-600');
+                activeBtn.classList.add('bg-white', 'text-indigo-700', 'shadow');
+            }
+
+            if (mode === 'mobile') {
+                container.classList.add('layout-mobile', 'max-w-[430px]', 'border-x-4', 'border-slate-300', 'rounded-3xl', 'my-4', 'bg-slate-50', 'shadow-2xl');
+            } else if (mode === 'tablet') {
+                container.classList.add('layout-tablet', 'max-w-[820px]', 'border-x-4', 'border-slate-300', 'rounded-3xl', 'my-4', 'bg-slate-50', 'shadow-2xl');
+            } else {
+                container.classList.add('max-w-7xl');
+            }
+
+            setTimeout(resizeAllTextareas, 150);
+            setTimeout(resizeAllTextareas, 520);
         }
 
-        function closeDeleteRundownModal() {
-            document.getElementById('deleteRundownModal').classList.add('hidden');
+        // ---------------------------------------------------
+        // 4. 管理員登入與登出 (Admin Mode)
+        // ---------------------------------------------------
+
+        function openLoginModal() {
+            const modal = document.getElementById('loginModal');
+            const input = document.getElementById('adminPassword');
+            if (modal) modal.classList.remove('hidden');
+            if (input) {
+                input.value = '';
+                setTimeout(() => input.focus(), 50);
+            }
         }
+
+        function closeLoginModal() {
+            const modal = document.getElementById('loginModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('adminPassword');
+            if (!input) return;
+
+            if (input.value === ADMIN_PW) {
+                isAdmin = true;
+                document.body.classList.add('admin-mode');
+                document.getElementById('loginBtn')?.classList.add('hidden');
+                document.getElementById('logoutBtn')?.classList.remove('hidden');
+                const badge = document.getElementById('modeBadge');
+                if (badge) {
+                    badge.textContent = '管理員模式';
+                    badge.classList.remove('bg-slate-500');
+                    badge.classList.add('bg-emerald-500');
+                }
+                closeLoginModal();
+                renderAll();
+                showToast('已解鎖管理員編輯權限！', 'success');
+            } else {
+                showToast('密碼錯誤，請重新輸入！', 'error');
+                input.select();
+            }
+        }
+
+        function logout() {
+            isAdmin = false;
+            document.body.classList.remove('admin-mode');
+            document.getElementById('loginBtn')?.classList.remove('hidden');
+            document.getElementById('logoutBtn')?.classList.add('hidden');
+            const badge = document.getElementById('modeBadge');
+            if (badge) {
+                badge.textContent = '唯讀模式';
+                badge.classList.remove('bg-emerald-500');
+                badge.classList.add('bg-slate-500');
+            }
+            renderAll();
+            showToast('已切換回唯讀模式', 'info');
+        }
+
+        // ---------------------------------------------------
+        // 5. 時間計算與表格渲染 (Rendering & Time Logic)
+        // ---------------------------------------------------
+
+        function parseTimeToMinutes(timeStr) {
+            if (!timeStr || !timeStr.includes(':')) return 9 * 60;
+            const [h, m] = timeStr.split(':').map(Number);
+            return (isNaN(h) ? 9 : h) * 60 + (isNaN(m) ? 0 : m);
+        }
+
+        function formatMinutesToTime(totalMins) {
+            const normalized = ((totalMins % 1440) + 1440) % 1440;
+            const h = Math.floor(normalized / 60);
+            const m = normalized % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function calculateRowTimes() {
+            const startStr = document.getElementById('startTime')?.value || '09:00';
+            let currentMins = parseTimeToMinutes(startStr);
+
+            return rundownData.map(item => {
+                const dur = parseInt(item.duration, 10) || 0;
+                const startTime = formatMinutesToTime(currentMins);
+                const endTime = formatMinutesToTime(currentMins + dur);
+                currentMins += dur;
+                return { ...item, calculatedStart: startTime, calculatedEnd: endTime };
+            });
+        }
+
+        function updateAllTimes() {
+            const timedItems = calculateRowTimes();
+            timedItems.forEach((item, index) => {
+                const cell = document.getElementById(`start-cell-${index}`);
+                if (cell) cell.textContent = item.calculatedStart;
+            });
+        }
+
+        function renderAll() {
+            renderCrewTable();
+            renderBandTable();
+            renderTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function renderCrewTable() {
+            const grid = document.getElementById('crewGrid');
+            if (!grid) return;
+
+            if (crewData.length === 0) {
+                grid.innerHTML = `<div class="col-span-2 p-6 text-center text-slate-400 text-sm">尚無崗位資料</div>`;
+                return;
+            }
+
+            grid.innerHTML = crewData.map((item, idx) => {
+                const isRightCol = idx % 2 === 1;
+                return `
+                    <div class="p-3 border-b border-slate-100 ${isRightCol ? 'sm:border-l sm:border-slate-200' : ''} flex items-start gap-2 hover:bg-slate-50/70 transition">
+                        <div class="flex-1 min-w-0 grid grid-cols-12 gap-1.5 items-start">
+                            <div class="col-span-4">
+                                <textarea rows="1" placeholder="崗位 (如: 舞台監督)" oninput="updateCrew(${idx}, 'role', this.value); autoResize(this);" class="table-textarea text-sm font-semibold text-indigo-900">${escapeHtml(item.role)}</textarea>
+                            </div>
+                            <div class="col-span-4">
+                                <textarea rows="1" placeholder="負責人姓名" oninput="updateCrew(${idx}, 'name', this.value); autoResize(this);" class="table-textarea text-sm text-slate-800">${escapeHtml(item.name)}</textarea>
+                            </div>
+                            <div class="col-span-4">
+                                <textarea rows="1" placeholder="電話 / 備註" oninput="updateCrew(${idx}, 'contact', this.value); autoResize(this);" class="table-textarea text-xs text-slate-500">${escapeHtml(item.contact)}</textarea>
+                            </div>
+                        </div>
+                        <button onclick="deleteCrewRow(${idx})" class="admin-only text-slate-400 hover:text-rose-500 p-1.5 rounded transition shrink-0 no-print" title="刪除此崗位">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderBandTable() {
+            const tbody = document.getElementById('bandBody');
+            if (!tbody) return;
+
+            if (bandData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 text-sm">尚無樂隊或音響頻道資料</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = bandData.map((item, idx) => `
+                <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-2 px-2 text-center align-middle">
+                        <input type="text" value="${escapeHtml(item.ch)}" placeholder="${idx + 1}" oninput="updateBand(${idx}, 'ch', this.value)" class="table-input text-center font-mono text-sm font-semibold text-indigo-700">
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="樂器 / 輸入源" oninput="updateBand(${idx}, 'input', this.value); autoResize(this);" class="table-textarea text-sm font-medium text-slate-800">${escapeHtml(item.input)}</textarea>
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="Mic / DI 規格" oninput="updateBand(${idx}, 'mic', this.value); autoResize(this);" class="table-textarea text-sm text-slate-600">${escapeHtml(item.mic)}</textarea>
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="樂手姓名" oninput="updateBand(${idx}, 'musician', this.value); autoResize(this);" class="table-textarea text-sm text-slate-700">${escapeHtml(item.musician)}</textarea>
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="監聽 / 備註" oninput="updateBand(${idx}, 'remarks', this.value); autoResize(this);" class="table-textarea text-sm text-slate-500">${escapeHtml(item.remarks)}</textarea>
+                    </td>
+                    <td class="admin-only py-2 px-2 text-center align-middle no-print">
+                        <button onclick="deleteBandRow(${idx})" class="text-slate-400 hover:text-rose-500 p-1.5 rounded transition" title="刪除">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('rundownBody');
+            if (!tbody) return;
+
+            const timedItems = calculateRowTimes();
+
+            if (timedItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-8 text-center text-slate-400">尚無流程資料，請點擊右上角「新增環節」開始建立。</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = timedItems.map((item, idx) => `
+                <tr class="hover:bg-indigo-50/30 transition group">
+                    <td class="admin-only py-2 px-1 text-center align-middle no-print">
+                        <div class="flex flex-col items-center justify-center gap-0.5">
+                            <button onclick="moveRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="text-slate-400 hover:text-indigo-600 disabled:opacity-25 px-1 text-xs" title="上移">
+                                <i class="fa-solid fa-chevron-up"></i>
+                            </button>
+                            <button onclick="moveRow(${idx}, 1)" ${idx === timedItems.length - 1 ? 'disabled' : ''} class="text-slate-400 hover:text-indigo-600 disabled:opacity-25 px-1 text-xs" title="下移">
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </button>
+                        </div>
+                    </td>
+                    <td id="start-cell-${idx}" class="py-2 px-2 text-center font-mono text-sm font-bold text-indigo-700 align-middle whitespace-nowrap">
+                        ${item.calculatedStart}
+                    </td>
+                    <td class="py-2 px-1.5 text-center align-middle">
+                        <input type="number" min="0" value="${item.duration}" oninput="updateRundown(${idx}, 'duration', this.value); updateAllTimes();" class="table-input text-center font-mono text-sm font-medium text-slate-700">
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="輸入環節內容..." oninput="updateRundown(${idx}, 'activity', this.value); autoResize(this);" class="table-textarea text-sm font-medium text-slate-800">${escapeHtml(item.activity)}</textarea>
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="負責人" oninput="updateRundown(${idx}, 'pic', this.value); autoResize(this);" class="table-textarea text-sm text-slate-700">${escapeHtml(item.pic)}</textarea>
+                    </td>
+                    <td class="py-2 px-1 text-center align-middle">
+                        <input type="text" value="${escapeHtml(item.vocalMic)}" placeholder="-" oninput="updateRundown(${idx}, 'vocalMic', this.value)" class="table-input text-center text-sm text-slate-700">
+                    </td>
+                    <td class="py-2 px-1 text-center align-middle">
+                        <input type="text" value="${escapeHtml(item.singerMic)}" placeholder="-" oninput="updateRundown(${idx}, 'singerMic', this.value)" class="table-input text-center text-sm text-slate-700">
+                    </td>
+                    <td class="py-2 px-1 text-center align-middle">
+                        <input type="text" value="${escapeHtml(item.headsetMic)}" placeholder="-" oninput="updateRundown(${idx}, 'headsetMic', this.value)" class="table-input text-center text-sm text-slate-700">
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="PPT / 音樂 / 影片..." oninput="updateRundown(${idx}, 'multimedia', this.value); autoResize(this);" class="table-textarea text-sm text-slate-600">${escapeHtml(item.multimedia)}</textarea>
+                    </td>
+                    <td class="py-2 px-2 align-middle">
+                        <textarea rows="1" placeholder="備註事項..." oninput="updateRundown(${idx}, 'remarks', this.value); autoResize(this);" class="table-textarea text-sm text-slate-500">${escapeHtml(item.remarks)}</textarea>
+                    </td>
+                    <td class="admin-only py-2 px-2 text-center align-middle no-print">
+                        <button onclick="deleteRow(${idx})" class="text-slate-400 hover:text-rose-500 p-1.5 rounded transition" title="刪除此列">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ---------------------------------------------------
+        // 6. 資料增刪改操作 (CRUD Operations)
+        // ---------------------------------------------------
+
+        function updateRundown(idx, field, value) {
+            if (!rundownData[idx]) return;
+            rundownData[idx][field] = field === 'duration' ? (parseInt(value, 10) || 0) : value;
+        }
+
+        function addRow() {
+            rundownData.push({
+                id: generateId(),
+                duration: 10,
+                activity: '',
+                pic: '',
+                vocalMic: '',
+                singerMic: '',
+                headsetMic: '',
+                multimedia: '',
+                remarks: ''
+            });
+            renderTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function deleteRow(idx) {
+            rundownData.splice(idx, 1);
+            renderTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function moveRow(idx, direction) {
+            const targetIdx = idx + direction;
+            if (targetIdx < 0 || targetIdx >= rundownData.length) return;
+            const temp = rundownData[idx];
+            rundownData[idx] = rundownData[targetIdx];
+            rundownData[targetIdx] = temp;
+            renderTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function updateCrew(idx, field, value) {
+            if (crewData[idx]) crewData[idx][field] = value;
+        }
+
+        function addCrewRow() {
+            crewData.push({ id: generateId(), role: '', name: '', contact: '' });
+            renderCrewTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function deleteCrewRow(idx) {
+            crewData.splice(idx, 1);
+            renderCrewTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function updateBand(idx, field, value) {
+            if (bandData[idx]) bandData[idx][field] = value;
+        }
+
+        function addBandRow() {
+            const nextCh = String(bandData.length + 1);
+            bandData.push({ id: generateId(), ch: nextCh, input: '', mic: '', musician: '', remarks: '' });
+            renderBandTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        function deleteBandRow(idx) {
+            bandData.splice(idx, 1);
+            renderBandTable();
+            setTimeout(resizeAllTextareas, 30);
+        }
+
+        // ---------------------------------------------------
+        // 7. 建立新 Rundown 與刪除目前 Rundown
+        // ---------------------------------------------------
 
         function resetToBlankRundown() {
+            const today = new Date().toISOString().split('T')[0];
             document.getElementById('eventName').value = '新活動流程表';
-            document.getElementById('eventDate').valueAsDate = new Date();
+            document.getElementById('eventDate').value = today;
             document.getElementById('startTime').value = '09:00';
+
+            rundownData = [
+                { id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }
+            ];
             crewData = [
                 { id: generateId(), role: '', name: '', contact: '' }
             ];
             bandData = [
                 { id: generateId(), ch: '1', input: '', mic: '', musician: '', remarks: '' }
             ];
-            rundownData = [
-                { id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }
-            ];
-            renderCrewTable();
-            renderBandTable();
-            renderTable();
+
+            renderAll();
         }
 
-        function confirmDeleteCurrentRundown(deleteFromCloud) {
-            if (!isAdmin) return showToast('無權限刪除，請先登入管理員', 'error');
-            const targetEventName = document.getElementById('eventName').value.trim();
+        function openNewRundownModal() {
+            document.getElementById('newRundownModal')?.classList.remove('hidden');
+        }
+
+        function closeNewRundownModal() {
+            document.getElementById('newRundownModal')?.classList.add('hidden');
+        }
+
+        function confirmCreateNewRundown() {
+            resetToBlankRundown();
+            closeNewRundownModal();
+            showToast('已建立全新的空白 Rundown！', 'success');
+            const nameInput = document.getElementById('eventName');
+            if (nameInput) {
+                nameInput.focus();
+                nameInput.select();
+            }
+        }
+
+        function openDeleteRundownModal() {
+            const currentName = (document.getElementById('eventName')?.value || '').trim() || '(未命名活動)';
+            const label = document.getElementById('deleteTargetEventName');
+            if (label) label.textContent = currentName;
+            document.getElementById('deleteRundownModal')?.classList.remove('hidden');
+        }
+
+        function closeDeleteRundownModal() {
+            document.getElementById('deleteRundownModal')?.classList.add('hidden');
+        }
+
+        async function confirmDeleteCurrentRundown(deleteFromCloud) {
+            const currentName = (document.getElementById('eventName')?.value || '').trim();
+            closeDeleteRundownModal();
 
             if (!deleteFromCloud) {
                 resetToBlankRundown();
-                closeDeleteRundownModal();
-                showToast('已清空目前編輯區並建立空白表', 'info');
+                showToast('已清空目前編輯區並建立新空白表', 'info');
                 return;
             }
 
-            // 從本機備份刪除同名活動
+            // 刪除本機備份中的同名紀錄
             try {
-                let lh = JSON.parse(localStorage.getItem('rundown_history') || '[]');
-                lh = lh.filter(item => (item.eventName || '').trim() !== targetEventName);
-                localStorage.setItem('rundown_history', JSON.stringify(lh));
+                const localKey = 'rundown_maker_backups';
+                const existing = JSON.parse(localStorage.getItem(localKey) || '[]');
+                const filtered = existing.filter(r => (r.eventName || '').trim() !== currentName);
+                localStorage.setItem(localKey, JSON.stringify(filtered));
             } catch (e) {}
 
-            // 呼叫雲端刪除
-            const btn = document.getElementById('btnDeleteCloudAndReset');
-            const origHtml = btn.innerHTML;
-            btn.innerHTML = `<span class="flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i> 正在從雲端刪除...</span>`;
-            btn.disabled = true;
+            // 呼叫 GAS 刪除雲端試算表紀錄
+            if (currentName && GOOGLE_SCRIPT_URL) {
+                showToast('正在從雲端刪除紀錄...', 'info');
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'delete', eventName: currentName })
+                    });
+                    showToast(`已刪除「${currentName}」並重置畫面！`, 'success');
+                } catch (err) {
+                    showToast('雲端連線失敗，僅清除本機與畫面資料', 'warning');
+                }
+            } else {
+                showToast('已清空目前流程表', 'success');
+            }
 
-            fetch(GOOGLE_SCRIPT_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'delete', eventName: targetEventName })
-            })
-            .then(() => {
-                resetToBlankRundown();
-                closeDeleteRundownModal();
-                showToast(`已刪除「${targetEventName || '未命名活動'}」`, 'success');
-            })
-            .catch(() => {
-                showToast('雲端刪除請求失敗，請檢查網路或 GAS 版本', 'error');
-            })
-            .finally(() => {
-                btn.innerHTML = origHtml;
-                btn.disabled = false;
-            });
+            resetToBlankRundown();
         }
 
-        function openPrintModal() { document.getElementById('printModal').classList.remove('hidden'); }
-        function closePrintModal() { document.getElementById('printModal').classList.add('hidden'); }
+        // ---------------------------------------------------
+        // 8. 雲端儲存與讀取 (Cloud Save & JSONP Load)
+        // ---------------------------------------------------
+
+        function collectCurrentPayload() {
+            return {
+                eventName: (document.getElementById('eventName')?.value || '').trim() || '未命名活動',
+                eventDate: document.getElementById('eventDate')?.value || '',
+                startTime: document.getElementById('startTime')?.value || '09:00',
+                rundownData: rundownData,
+                crewData: crewData,
+                bandData: bandData,
+                updatedAt: new Date().toLocaleString('zh-TW')
+            };
+        }
+
+        async function saveToCloud() {
+            const payload = collectCurrentPayload();
+            if (!payload.eventName) {
+                showToast('請先輸入活動名稱！', 'warning');
+                return;
+            }
+
+            // 同步更新本機備份 (同名覆蓋)
+            try {
+                const localKey = 'rundown_maker_backups';
+                const backups = JSON.parse(localStorage.getItem(localKey) || '[]');
+                const idx = backups.findIndex(r => (r.eventName || '').trim() === payload.eventName);
+                if (idx !== -1) {
+                    backups[idx] = payload;
+                } else {
+                    backups.unshift(payload);
+                }
+                localStorage.setItem(localKey, JSON.stringify(backups));
+            } catch (e) {}
+
+            showToast('正在儲存至雲端...', 'info');
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                showToast(`「${payload.eventName}」已成功儲存（同名活動已覆蓋）！`, 'success');
+            } catch (error) {
+                console.error(error);
+                showToast('雲端儲存發生錯誤，已自動儲存至瀏覽器本機備份', 'error');
+            }
+        }
+
+        function openHistoryModal() {
+            const modal = document.getElementById('historyModal');
+            const loading = document.getElementById('historyLoading');
+            const list = document.getElementById('historyList');
+
+            if (modal) modal.classList.remove('hidden');
+            if (loading) loading.classList.remove('hidden');
+            if (list) {
+                list.classList.add('hidden');
+                list.innerHTML = '';
+            }
+
+            fetchCloudRecordsViaJSONP();
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal')?.classList.add('hidden');
+        }
+
+        function fetchCloudRecordsViaJSONP() {
+            const callbackName = 'jsonp_cb_' + Date.now();
+            const script = document.createElement('script');
+            let isCompleted = false;
+
+            const cleanup = () => {
+                delete window[callbackName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            };
+
+            const timeoutId = setTimeout(() => {
+                if (!isCompleted) {
+                    isCompleted = true;
+                    cleanup();
+                    const localBackups = JSON.parse(localStorage.getItem('rundown_maker_backups') || '[]');
+                    renderHistoryCards(localBackups, true);
+                }
+            }, 8000);
+
+            window[callbackName] = function(data) {
+                if (isCompleted) return;
+                isCompleted = true;
+                clearTimeout(timeoutId);
+                cleanup();
+
+                if (Array.isArray(data)) {
+                    renderHistoryCards(data.reverse(), false);
+                } else {
+                    const localBackups = JSON.parse(localStorage.getItem('rundown_maker_backups') || '[]');
+                    renderHistoryCards(localBackups, true);
+                }
+            };
+
+            script.onerror = function() {
+                if (isCompleted) return;
+                isCompleted = true;
+                clearTimeout(timeoutId);
+                cleanup();
+                const localBackups = JSON.parse(localStorage.getItem('rundown_maker_backups') || '[]');
+                renderHistoryCards(localBackups, true);
+            };
+
+            script.src = `${GOOGLE_SCRIPT_URL}?action=get&callback=${callbackName}&t=${Date.now()}`;
+            document.body.appendChild(script);
+        }
+
+        let loadedHistoryCache = [];
+
+        function renderHistoryCards(records, isFallback) {
+            const loading = document.getElementById('historyLoading');
+            const list = document.getElementById('historyList');
+            if (loading) loading.classList.add('hidden');
+            if (!list) return;
+
+            list.classList.remove('hidden');
+            loadedHistoryCache = records || [];
+
+            if (!records || records.length === 0) {
+                list.innerHTML = `
+                    <div class="col-span-2 text-center py-8 text-slate-400">
+                        <i class="fa-regular fa-folder-open text-4xl mb-3"></i>
+                        <p>${isFallback ? '雲端連線逾時，且本機目前無備份紀錄。' : '雲端目前尚無任何儲存的活動紀錄。'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const noticeHtml = isFallback
+                ? `<div class="col-span-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3 py-2 rounded-lg mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>雲端讀取逾時，目前顯示瀏覽器本機備份紀錄。</div>`
+                : '';
+
+            list.innerHTML = noticeHtml + records.map((rec, idx) => `
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-indigo-300 transition flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <h4 class="font-bold text-slate-800 text-base line-clamp-1">${escapeHtml(rec.eventName || '未命名活動')}</h4>
+                            <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-mono shrink-0">${escapeHtml(rec.startTime || '09:00')}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">
+                            <i class="fa-regular fa-calendar mr-1"></i>活動日期：${escapeHtml(rec.eventDate || '未設定')}
+                        </p>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            <i class="fa-solid fa-list-check mr-1"></i>共 ${(rec.rundownData || []).length} 個流程環節
+                        </p>
+                    </div>
+                    <button onclick="applyLoadedRecord(${idx})" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-folder-open"></i> 載入此紀錄
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function applyLoadedRecord(idx) {
+            const rec = loadedHistoryCache[idx];
+            if (!rec) return;
+
+            document.getElementById('eventName').value = rec.eventName || '';
+            document.getElementById('eventDate').value = rec.eventDate || '';
+            document.getElementById('startTime').value = rec.startTime || '09:00';
+
+            rundownData = Array.isArray(rec.rundownData) && rec.rundownData.length > 0
+                ? rec.rundownData.map(r => ({
+                    id: r.id || generateId(),
+                    duration: r.duration ?? 10,
+                    activity: r.activity || '',
+                    pic: r.pic || '',
+                    vocalMic: r.vocalMic || '',
+                    singerMic: r.singerMic || '',
+                    headsetMic: r.headsetMic || '',
+                    multimedia: r.multimedia || '',
+                    remarks: r.remarks || ''
+                }))
+                : [{ id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }];
+
+            crewData = Array.isArray(rec.crewData) && rec.crewData.length > 0
+                ? rec.crewData.map(c => ({
+                    id: c.id || generateId(),
+                    role: c.role || '',
+                    name: c.name || '',
+                    contact: c.contact || ''
+                }))
+                : [{ id: generateId(), role: '', name: '', contact: '' }];
+
+            bandData = Array.isArray(rec.bandData) && rec.bandData.length > 0
+                ? rec.bandData.map((b, i) => ({
+                    id: b.id || generateId(),
+                    ch: b.ch || String(i + 1),
+                    input: b.input || '',
+                    mic: b.mic || '',
+                    musician: b.musician || '',
+                    remarks: b.remarks || ''
+                }))
+                : [{ id: generateId(), ch: '1', input: '', mic: '', musician: '', remarks: '' }];
+
+            renderAll();
+            closeHistoryModal();
+            showToast(`已成功載入「${rec.eventName || '活動紀錄'}」！`, 'success');
+        }
+
+        // ---------------------------------------------------
+        // 9. 列印與匯出 CSV (Print & Export)
+        // ---------------------------------------------------
+
+        function openPrintModal() {
+            document.getElementById('printModal')?.classList.remove('hidden');
+        }
+
+        function closePrintModal() {
+            document.getElementById('printModal')?.classList.add('hidden');
+        }
+
         function triggerPrint(mode) {
             closePrintModal();
             if (mode === 'rundown') {
@@ -512,438 +1158,68 @@
             } else {
                 document.body.classList.remove('print-rundown-only');
             }
+
             setTimeout(() => {
                 window.print();
-                setTimeout(() => document.body.classList.remove('print-rundown-only'), 500);
+                setTimeout(() => {
+                    document.body.classList.remove('print-rundown-only');
+                }, 500);
             }, 150);
         }
 
-        function openLoginModal() { document.getElementById('loginModal').classList.remove('hidden'); setTimeout(() => document.getElementById('adminPassword').focus(), 100); }
-        function closeLoginModal() { document.getElementById('loginModal').classList.add('hidden'); document.getElementById('adminPassword').value = ''; }
-        
-        function verifyPassword() {
-            if (document.getElementById('adminPassword').value === ADMIN_PW) {
-                isAdmin = true;
-                document.body.classList.add('admin-mode');
-                document.getElementById('loginBtn').classList.add('hidden');
-                document.getElementById('logoutBtn').classList.remove('hidden');
-                const badge = document.getElementById('modeBadge');
-                badge.textContent = '管理員模式'; badge.classList.replace('bg-slate-500', 'bg-emerald-500');
-                showToast('已切換為管理員模式，解鎖所有功能', 'success');
-                closeLoginModal();
-            } else {
-                showToast('密碼錯誤', 'error');
-            }
-        }
-
-        function logout() {
-            isAdmin = false;
-            document.body.classList.remove('admin-mode');
-            document.getElementById('loginBtn').classList.remove('hidden');
-            document.getElementById('logoutBtn').classList.add('hidden');
-            const badge = document.getElementById('modeBadge');
-            badge.textContent = '唯讀模式'; badge.classList.replace('bg-emerald-500', 'bg-slate-500');
-            showToast('已登出，目前為唯讀模式', 'info');
-        }
-
-        function updateAllTimes() {
-            let currentStartTime = document.getElementById('startTime').value || "00:00";
-            rundownData.forEach((item) => {
-                let endTime = addMinutesToTime(currentStartTime, parseInt(item.duration) || 0);
-                const row = document.getElementById(`row-${item.id}`);
-                if (row) {
-                    const startEl = row.querySelector('.start-time');
-                    if (startEl) startEl.textContent = currentStartTime;
-                }
-                currentStartTime = endTime;
-            });
-        }
-
-        function handleInput(id, field, value) {
-            const item = rundownData.find(i => i.id === id);
-            if (item) {
-                if (field === 'duration') {
-                    value = parseInt(value);
-                    item.duration = (isNaN(value) || value < 0) ? 0 : value;
-                    updateAllTimes();
-                } else item[field] = value;
-            }
-        }
-
-        function handleCrewInput(id, field, value) { const item = crewData.find(i => i.id === id); if (item) item[field] = value; }
-        function handleBandInput(id, field, value) { const item = bandData.find(i => i.id === id); if (item) item[field] = value; }
-
-        function toggleSection(contentId, iconId) {
-            const content = document.getElementById(contentId);
-            const icon = document.getElementById(iconId);
-            if (!content || !icon) return;
-
-            const isHidden = content.classList.toggle('hidden');
-            if (isHidden) {
-                icon.classList.remove('fa-chevron-down');
-                icon.classList.add('fa-chevron-right');
-            } else {
-                icon.classList.remove('fa-chevron-right');
-                icon.classList.add('fa-chevron-down');
-                setTimeout(recalculateAllTextareas, 10);
-            }
-        }
-
-        function renderTable() {
-            const tbody = document.getElementById('rundownBody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-
-            let currentStartTime = document.getElementById('startTime')?.value || "00:00";
-
-            rundownData.forEach((item, index) => {
-                const durationVal = parseInt(item.duration) || 0;
-                const endTime = addMinutesToTime(currentStartTime, durationVal);
-
-                const tr = document.createElement('tr');
-                tr.id = `row-${item.id}`;
-                tr.className = "hover:bg-slate-50 transition-colors group";
-
-                tr.innerHTML = `
-                    <td class="admin-only py-2 px-1 no-print text-center align-middle">
-                        <div class="flex flex-col items-center gap-0.5">
-                            <button type="button" onclick="moveRow(${index}, -1)" class="text-slate-400 hover:text-indigo-600 p-0.5 text-xs ${index === 0 ? 'opacity-25 pointer-events-none' : ''}" title="上移">
-                                <i class="fa-solid fa-chevron-up"></i>
-                            </button>
-                            <button type="button" onclick="moveRow(${index}, 1)" class="text-slate-400 hover:text-indigo-600 p-0.5 text-xs ${index === rundownData.length - 1 ? 'opacity-25 pointer-events-none' : ''}" title="下移">
-                                <i class="fa-solid fa-chevron-down"></i>
-                            </button>
-                        </div>
-                    </td>
-                    <td class="py-2 px-2 text-center font-mono text-sm text-slate-700 align-middle">
-                        <span class="start-time">${currentStartTime}</span>
-                    </td>
-                    <td class="py-2 px-2 text-center align-middle">
-                        <input type="number" min="0" class="table-input text-center font-mono font-semibold text-sm px-1" value="${durationVal}" oninput="handleInput('${item.id}', 'duration', this.value)">
-                    </td>
-                    <td class="py-2 px-2 align-middle">
-                        <textarea rows="1" class="table-textarea font-medium text-sm" oninput="autoResize(this); handleInput('${item.id}', 'activity', this.value)" placeholder="輸入環節內容...">${item.activity || ''}</textarea>
-                    </td>
-                    <td class="py-2 px-2 align-middle">
-                        <textarea rows="1" class="table-textarea text-sm" oninput="autoResize(this); handleInput('${item.id}', 'pic', this.value)" placeholder="負責人...">${item.pic || ''}</textarea>
-                    </td>
-                    <td class="py-2 px-1 align-middle">
-                        <input type="text" class="table-input text-center font-mono text-sm px-1" value="${item.vocalMic || ''}" oninput="handleInput('${item.id}', 'vocalMic', this.value)" placeholder="-">
-                    </td>
-                    <td class="py-2 px-1 align-middle">
-                        <input type="text" class="table-input text-center font-mono text-sm px-1" value="${item.singerMic || ''}" oninput="handleInput('${item.id}', 'singerMic', this.value)" placeholder="-">
-                    </td>
-                    <td class="py-2 px-1 align-middle">
-                        <input type="text" class="table-input text-center font-mono text-sm px-1" value="${item.headsetMic || ''}" oninput="handleInput('${item.id}', 'headsetMic', this.value)" placeholder="-">
-                    </td>
-                    <td class="py-2 px-2 align-middle">
-                        <textarea rows="1" class="table-textarea text-sm" oninput="autoResize(this); handleInput('${item.id}', 'multimedia', this.value)" placeholder="多媒體需求...">${item.multimedia || ''}</textarea>
-                    </td>
-                    <td class="py-2 px-2 align-middle">
-                        <textarea rows="1" class="table-textarea text-sm text-slate-600" oninput="autoResize(this); handleInput('${item.id}', 'remarks', this.value)" placeholder="備註...">${item.remarks || ''}</textarea>
-                    </td>
-                    <td class="admin-only py-2 px-1 no-print text-center align-middle">
-                        <button type="button" onclick="deleteRow('${item.id}')" class="text-slate-300 hover:text-rose-500 transition-colors p-1" title="刪除環節">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </td>
-                `;
-
-                tbody.appendChild(tr);
-                currentStartTime = endTime;
-            });
-
-            setTimeout(() => {
-                document.querySelectorAll('#rundownTable .table-textarea').forEach(el => autoResize(el));
-            }, 10);
-        }
-
-        function renderCrewTable() {
-            const grid = document.getElementById('crewGrid');
-            if (!grid) return;
-            grid.innerHTML = '';
-            crewData.forEach((item, index) => {
-                const isRightCol = index % 2 === 1;
-                const card = document.createElement('div');
-                card.className = `flex items-center gap-1.5 px-3 py-2 border-b border-slate-200 hover:bg-slate-50 transition-colors ${isRightCol ? 'sm:border-l sm:border-slate-200' : ''}`;
-                card.innerHTML = `
-                    <div class="w-[30%] min-w-[76px] shrink-0">
-                        <textarea rows="1" class="table-textarea font-semibold text-sm text-indigo-900" oninput="autoResize(this); handleCrewInput('${item.id}', 'role', this.value)" placeholder="崗位...">${item.role || ''}</textarea>
-                    </div>
-                    <div class="w-[26%] min-w-[68px] shrink-0">
-                        <textarea rows="1" class="table-textarea font-medium text-sm" oninput="autoResize(this); handleCrewInput('${item.id}', 'name', this.value)" placeholder="姓名...">${item.name || ''}</textarea>
-                    </div>
-                    <div class="flex-grow min-w-0">
-                        <textarea rows="1" class="table-textarea text-sm text-slate-600" oninput="autoResize(this); handleCrewInput('${item.id}', 'contact', this.value)" placeholder="聯絡/備註...">${item.contact || ''}</textarea>
-                    </div>
-                    <div class="admin-only shrink-0 no-print text-center">
-                        <button type="button" onclick="deleteCrewRow('${item.id}')" class="text-slate-300 hover:text-rose-500 transition-colors p-1" title="刪除崗位">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-                grid.appendChild(card);
-            });
-            setTimeout(() => {
-                document.querySelectorAll('#crewGrid .table-textarea').forEach(el => autoResize(el));
-            }, 10);
-        }
-
-        function addCrewRow() { crewData.push({ id: generateId(), role: '', name: '', contact: '' }); renderCrewTable(); }
-        function deleteCrewRow(id) { crewData = crewData.filter(item => item.id !== id); renderCrewTable(); }
-
-        function renderBandTable() {
-            const tbody = document.getElementById('bandBody'); tbody.innerHTML = '';
-            bandData.forEach((item) => {
-                const tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 transition-colors group";
-                tr.innerHTML = `
-                    <td class="py-1.5 px-2"><input type="text" class="table-input text-center font-mono font-bold text-sm px-1" value="${item.ch}" oninput="handleBandInput('${item.id}', 'ch', this.value)" placeholder="CH"></td>
-                    <td class="py-1.5 px-3"><textarea rows="1" class="table-textarea font-medium text-sm" oninput="autoResize(this); handleBandInput('${item.id}', 'input', this.value)" placeholder="樂器/輸入...">${item.input}</textarea></td>
-                    <td class="py-1.5 px-3"><textarea rows="1" class="table-textarea text-sm" oninput="autoResize(this); handleBandInput('${item.id}', 'mic', this.value)" placeholder="收音方式/麥克風...">${item.mic}</textarea></td>
-                    <td class="py-1.5 px-3"><textarea rows="1" class="table-textarea text-sm" oninput="autoResize(this); handleBandInput('${item.id}', 'musician', this.value)" placeholder="樂手姓名...">${item.musician}</textarea></td>
-                    <td class="py-1.5 px-3"><textarea rows="1" class="table-textarea text-sm text-slate-600" oninput="autoResize(this); handleBandInput('${item.id}', 'remarks', this.value)" placeholder="備註...">${item.remarks}</textarea></td>
-                    <td class="admin-only py-1.5 px-2 no-print text-center"><button onclick="deleteBandRow('${item.id}')" class="text-slate-300 hover:text-rose-500 transition-colors"><i class="fa-solid fa-trash-can"></i></button></td>
-                `; tbody.appendChild(tr);
-            });
-            setTimeout(() => {
-                document.querySelectorAll('#bandTable .table-textarea').forEach(el => autoResize(el));
-            }, 10);
-        }
-
-        function addBandRow() { bandData.push({ id: generateId(), ch: String(bandData.length + 1), input: '', mic: '', musician: '', remarks: '' }); renderBandTable(); }
-        function deleteBandRow(id) { bandData = bandData.filter(item => item.id !== id); renderBandTable(); }
-
-        function addRow() { rundownData.push({ id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }); renderTable(); setTimeout(() => { const c = document.querySelector('.overflow-y-auto'); c.scrollTop = c.scrollHeight; }, 50); }
-        function deleteRow(id) { if (rundownData.length <= 1) return showToast('流程表至少需保留一環節', 'warning'); rundownData = rundownData.filter(item => item.id !== id); renderTable(); }
-        function moveRow(index, direction) { if (index + direction < 0 || index + direction >= rundownData.length) return; const temp = rundownData[index]; rundownData[index] = rundownData[index + direction]; rundownData[index + direction] = temp; renderTable(); }
-
-        // ---------------------------------------------------
-        // 4. 匯出與儲存功能 (Export & Save)
-        // ---------------------------------------------------
-
         function exportCSV() {
-            let csv = "data:text/csv;charset=utf-8,\uFEFF" + `活動名稱:,${document.getElementById('eventName').value}\n活動日期:,${document.getElementById('eventDate').value}\n\n各崗位負責人\n崗位,姓名,聯絡方式/備註\n`;
-            crewData.forEach(i => csv += `"${i.role}","${i.name}","${i.contact}"\n`);
-            csv += `\n樂隊與音響清單\nCH,樂器/輸入,收音方式/麥克風,樂手,備註\n`;
-            bandData.forEach(i => csv += `"${i.ch}","${i.input}","${i.mic}","${i.musician}","${i.remarks}"\n`);
-            csv += "\n流程表\n開始時間,結束時間,時長(分鐘),環節內容,負責人,人聲咪數量,歌手咪數量,頭咪數量,多媒體,備註\n";
-            let start = document.getElementById('startTime').value;
-            rundownData.forEach(i => { let end = addMinutesToTime(start, i.duration); csv += `${start},${end},${i.duration},"${i.activity}","${i.pic}","${i.vocalMic || ''}","${i.singerMic || ''}","${i.headsetMic || ''}","${i.multimedia || ''}","${i.remarks}"\n`; start = end; });
-            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "流程表.csv"; document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        }
+            const eventName = (document.getElementById('eventName')?.value || 'Rundown').trim();
+            const eventDate = document.getElementById('eventDate')?.value || '';
+            const startTime = document.getElementById('startTime')?.value || '09:00';
+            const timedItems = calculateRowTimes();
 
-        function saveToCloud() {
-            if (!isAdmin) return showToast('無權限儲存，請先登入管理員', 'error');
-            const btn = event.currentTarget; const orig = btn.innerHTML;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>儲存中...`; btn.disabled = true; btn.classList.add('opacity-75');
+            const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
-            const payload = {
-                eventName: document.getElementById('eventName').value, eventDate: document.getElementById('eventDate').value, startTime: document.getElementById('startTime').value,
-                crew: crewData, band: bandData, rundown: rundownData, timestamp: new Date().toISOString()
-            };
+            let csvLines = [];
+            csvLines.push([escapeCsv('活動名稱'), escapeCsv(eventName), escapeCsv('活動日期'), escapeCsv(eventDate), escapeCsv('開始時間'), escapeCsv(startTime)].join(','));
+            csvLines.push('');
+            csvLines.push(['開始時間', '結束時間', '時長(分)', '環節內容', '負責人', '人聲咪', '歌手咪', '頭咪', '多媒體', '備註'].map(escapeCsv).join(','));
 
-            try { 
-                let lh = JSON.parse(localStorage.getItem('rundown_history') || '[]'); 
-                const existingIndex = lh.findIndex(item => item.eventName === payload.eventName);
-                if (existingIndex !== -1) lh[existingIndex] = payload; 
-                else lh.push(payload);
-                localStorage.setItem('rundown_history', JSON.stringify(lh)); 
-            } catch(e){}
-
-            fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-            .then(() => showToast('已儲存至雲端！(同名活動已覆蓋)', 'success'))
-            .catch(() => showToast('儲存失敗', 'error'))
-            .finally(() => { btn.innerHTML = orig; btn.disabled = false; btn.classList.remove('opacity-75'); });
-        }
-
-        // ---------------------------------------------------
-        // 6. 雲端紀錄讀取 (Load History) - JSONP 繞過 CORS
-        // ---------------------------------------------------
-
-        function openHistoryModal() {
-            document.getElementById('historyModal').classList.remove('hidden');
-            fetchCloudHistory();
-        }
-
-        function closeHistoryModal() { document.getElementById('historyModal').classList.add('hidden'); }
-
-        function fetchCloudHistory() {
-            const loading = document.getElementById('historyLoading');
-            const listContainer = document.getElementById('historyList');
-            loading.classList.remove('hidden'); listContainer.classList.add('hidden'); listContainer.innerHTML = '';
-
-            const callbackName = 'gasJSONP_' + Math.round(100000 * Math.random());
-            
-            window[callbackName] = function(data) {
-                cleanupJSONP(callbackName);
-                loading.classList.add('hidden');
-                
-                if (!data || data.length === 0) {
-                    listContainer.classList.remove('hidden');
-                    listContainer.innerHTML = '<div class="col-span-full text-center py-8 text-slate-500">雲端目前沒有儲存的紀錄。</div>';
-                    return;
-                }
-                
-                renderHistoryList(data, false);
-            };
-
-            const script = document.createElement('script');
-            script.src = `${GOOGLE_SCRIPT_URL}?action=get&callback=${callbackName}`;
-            script.id = callbackName;
-            
-            script.onerror = () => {
-                cleanupJSONP(callbackName);
-                fallbackToLocal();
-            };
-
-            document.body.appendChild(script);
-
-            setTimeout(() => {
-                if(window[callbackName]) {
-                    cleanupJSONP(callbackName);
-                    fallbackToLocal();
-                }
-            }, 8000);
-        }
-
-        function cleanupJSONP(callbackName) {
-            const scriptTag = document.getElementById(callbackName);
-            if (scriptTag) scriptTag.remove();
-            delete window[callbackName];
-        }
-
-        function renderHistoryList(data, isLocal) {
-            const listContainer = document.getElementById('historyList');
-            listContainer.classList.remove('hidden');
-            
-            data.reverse().forEach(record => {
-                const dateStr = new Date(record.timestamp).toLocaleString('zh-TW');
-                const card = document.createElement('div');
-                card.className = "bg-white p-4 rounded-lg shadow-sm border border-slate-200 hover:shadow-md transition-shadow flex flex-col justify-between h-full";
-                
-                const typeHTML = isLocal 
-                    ? `<p class="text-xs text-amber-600 mb-4"><i class="fa-solid fa-hard-drive mr-1"></i>本機備份: ${dateStr}</p>`
-                    : `<p class="text-xs text-slate-400 mb-4"><i class="fa-regular fa-cloud mr-1"></i>雲端紀錄: ${dateStr}</p>`;
-
-                card.innerHTML = `
-                    <div>
-                        <h4 class="font-bold text-lg text-indigo-700 mb-1">${record.eventName || '未命名活動'}</h4>
-                        <p class="text-sm text-slate-600 mb-1"><i class="fa-regular fa-calendar mr-1"></i>活動日期: ${record.eventDate || '未設定'}</p>
-                        ${typeHTML}
-                    </div>
-                    <button class="load-btn w-full bg-slate-100 hover:bg-indigo-50 text-indigo-600 font-medium py-2 rounded transition-colors text-sm border border-slate-200 hover:border-indigo-300">
-                        載入此紀錄
-                    </button>
-                `;
-                card.querySelector('.load-btn').addEventListener('click', () => loadRecordData(record));
-                listContainer.appendChild(card);
+            timedItems.forEach(item => {
+                csvLines.push([
+                    item.calculatedStart,
+                    item.calculatedEnd,
+                    item.duration,
+                    item.activity,
+                    item.pic,
+                    item.vocalMic,
+                    item.singerMic,
+                    item.headsetMic,
+                    item.multimedia,
+                    item.remarks
+                ].map(escapeCsv).join(','));
             });
-        }
 
-        function fallbackToLocal() {
-            const loading = document.getElementById('historyLoading');
-            const listContainer = document.getElementById('historyList');
-            loading.classList.add('hidden');
-            
-            let localHistory = [];
-            try { localHistory = JSON.parse(localStorage.getItem('rundown_history') || '[]'); } catch(e) {}
-
-            if (localHistory.length > 0) {
-                listContainer.classList.remove('hidden');
-                const warningMsg = document.createElement('div');
-                warningMsg.className = "col-span-full mb-4 p-3 bg-amber-50 text-amber-700 rounded-lg border border-amber-200 text-sm flex items-start gap-2";
-                warningMsg.innerHTML = '<i class="fa-solid fa-triangle-exclamation mt-0.5"></i> <div><b>雲端連線逾時</b><br>已自動切換顯示「本機端備份」。若您剛更新了 GAS 程式碼，請確認有選擇「建立新版本」。</div>';
-                listContainer.appendChild(warningMsg);
-                renderHistoryList(localHistory, true);
-            } else {
-                listContainer.classList.remove('hidden');
-                listContainer.innerHTML = `
-                    <div class="col-span-full text-center py-6 bg-rose-50 rounded border border-rose-100">
-                        <i class="fa-solid fa-triangle-exclamation text-rose-500 text-3xl mb-2"></i>
-                        <p class="text-rose-700 font-medium mb-2">無法連線至 GAS 且無本機備份</p>
-                    </div>`;
-            }
-        }
-
-        function loadRecordData(record) {
-            try {
-                document.getElementById('eventName').value = record.eventName || ''; 
-                document.getElementById('eventDate').value = record.eventDate || ''; 
-                document.getElementById('startTime').value = record.startTime || '09:00';
-                
-                let parsedCrew = [];
-                let parsedBand = [];
-                let parsedRundown = [];
-
-                if (typeof record.crew === 'string') { try { parsedCrew = JSON.parse(record.crew) || []; } catch(e){} }
-                else if (Array.isArray(record.crew)) { parsedCrew = record.crew; }
-
-                if (typeof record.band === 'string') { try { parsedBand = JSON.parse(record.band) || []; } catch(e){} }
-                else if (Array.isArray(record.band)) { parsedBand = record.band; }
-
-                if (typeof record.rundown === 'string') { try { parsedRundown = JSON.parse(record.rundown) || []; } catch(e){} }
-                else if (Array.isArray(record.rundown)) { parsedRundown = record.rundown; }
-
-                crewData = Array.isArray(parsedCrew) ? parsedCrew.map(item => ({...(item || {}), id: generateId()})) : [];
-                bandData = Array.isArray(parsedBand) ? parsedBand.map(item => ({...(item || {}), id: generateId()})) : [];
-                rundownData = Array.isArray(parsedRundown) ? parsedRundown.map(item => ({...(item || {}), id: generateId()})) : [];
-                
-                if (crewData.length === 0) crewData.push({ id: generateId(), role: '', name: '', contact: '' });
-                if (rundownData.length === 0) rundownData.push({ id: generateId(), duration: 10, activity: '', pic: '', vocalMic: '', singerMic: '', headsetMic: '', multimedia: '', remarks: '' }); 
-                
-                renderCrewTable(); 
-                renderBandTable(); 
-                renderTable(); 
-                
-                closeHistoryModal(); 
-                showToast('紀錄載入成功！', 'success');
-            } catch (e) {
-                console.error("解析紀錄時發生未預期錯誤:", e);
-                showToast('資料格式異常，部分內容可能無法載入', 'warning');
-            }
+            const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${eventName}_${eventDate || 'rundown'}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('CSV 檔案已匯出！', 'success');
         }
 
         // ---------------------------------------------------
-        // 7. 版面預覽切換 (Layout Switcher)
+        // 10. 頁面載入初始化 (On Load)
         // ---------------------------------------------------
-        function recalculateAllTextareas() {
-            document.querySelectorAll('#rundownTable .table-textarea, #crewGrid .table-textarea, #bandTable .table-textarea').forEach(el => autoResize(el));
-        }
 
-        function switchLayout(mode) {
-            const main = document.getElementById('mainContainer');
-            const btnMobile = document.getElementById('btn-layout-mobile');
-            const btnTablet = document.getElementById('btn-layout-tablet');
-            const btnDesktop = document.getElementById('btn-layout-desktop');
-
-            const defaultBtnClass = "px-3 py-1 rounded text-indigo-100 hover:text-white hover:bg-indigo-600 transition";
-            const activeBtnClass = "px-3 py-1 rounded bg-white text-indigo-700 shadow transition font-bold";
-            
-            btnMobile.className = defaultBtnClass;
-            btnTablet.className = defaultBtnClass;
-            btnDesktop.className = defaultBtnClass;
-
-            let baseClasses = "flex-grow p-4 sm:p-6 lg:p-8 mx-auto w-full print-full-width transition-all duration-500 ease-in-out origin-top";
-            
-            if (mode === 'mobile') {
-                main.className = baseClasses + " layout-mobile max-w-[400px] border-x-[12px] border-y-[24px] border-slate-800 bg-slate-100 shadow-2xl mt-6 rounded-[2.5rem] overflow-hidden relative";
-                btnMobile.className = activeBtnClass;
-            } else if (mode === 'tablet') {
-                main.className = baseClasses + " layout-tablet max-w-[820px] border-x-[16px] border-y-[32px] border-slate-800 bg-slate-100 shadow-2xl mt-6 rounded-[2rem] overflow-hidden relative";
-                btnTablet.className = activeBtnClass;
-            } else {
-                main.className = baseClasses + " layout-desktop max-w-7xl";
-                btnDesktop.className = activeBtnClass;
+        window.addEventListener('DOMContentLoaded', () => {
+            const dateInput = document.getElementById('eventDate');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
             }
-            
-            recalculateAllTextareas();
-            setTimeout(recalculateAllTextareas, 250);
-            setTimeout(recalculateAllTextareas, 550);
+            renderAll();
+        });
 
-            window.dispatchEvent(new Event('resize'));
-        }
-
-        window.onload = () => { document.getElementById('eventDate').valueAsDate = new Date(); renderCrewTable(); renderBandTable(); renderTable(); };
+        window.addEventListener('resize', resizeAllTextareas);
     </script>
 </body>
 </html>
